@@ -40,11 +40,14 @@ so its stress-energy has zero trace even when its density is nonzero.
   for radiation by `stressEnergyTrace_eq_zero_of_radiation`.
 - `ricciScalar_eq_of_perfectFluid` and `ricciScalar_eq_of_radiation` give the scalar curvature
   for a comoving fluid and its radiation case.
+- `einsteinFieldEquationAt_iff_addCosmologicalConstant` absorbs the cosmological constant
+  into the fluid at the level of the stress-energy components.
 
 ## iii. Table of contents
 
 - A. Definition and components
 - B. Stress-energy trace and scalar curvature
+- C. The cosmological constant as a fluid
 
 ## iv. References
 
@@ -157,6 +160,47 @@ lemma ricciScalar_eq_of_radiation {c : SpeedOfLight} {Λ G : ℝ} {S : FLRWSpace
           F.p t = F.ρ t * (c : ℝ) ^ 2 / 3) :
     S.toCoordinateMetric.ricciScalar x = 4 * Λ :=
   h.ricciScalar_eq_of_stressEnergyTrace_eq_zero (stressEnergyTrace_eq_zero_of_radiation h.1 hp)
+
+/-!
+
+## C. The cosmological constant as a fluid
+
+The fluid associated with `Λ` has `p_Λ = -ρ_Λ c²`. Its contribution to the coefficient of
+`u_i u_j` vanishes, leaving only `p_Λ g_{ij}`. For nonzero `G`, multiplying this term by the
+gravitational coupling gives `-Λ g_{ij}`.
+
+-/
+
+open FriedmannEquation
+
+/-- Adding the vacuum fluid shifts the stress-energy tensor by its pressure times the metric. -/
+lemma perfectFluidStressEnergy_addCosmologicalConstant (c : SpeedOfLight) (S : FLRWSpacetime)
+    (F : CosmicFluid) (Λ G : ℝ) (x : SpaceTime 3) (i j : Fin 1 ⊕ Fin 3) :
+    perfectFluidStressEnergy c S (F.addCosmologicalConstant Λ G c) x i j =
+      perfectFluidStressEnergy c S F x i j +
+        cosmologicalConstantPressure Λ G c * S.gComp x i j := by
+  simp only [perfectFluidStressEnergy, CosmicFluid.addCosmologicalConstant,
+    cosmologicalConstantPressure]
+  ring
+
+/-- The gravitational coupling converts the vacuum pressure to minus the cosmological constant. -/
+lemma FriedmannEquation.gravitationalCoupling_mul_cosmologicalConstantPressure
+    (Λ : ℝ) {G : ℝ} (c : SpeedOfLight) (hG : G ≠ 0) :
+    8 * Real.pi * G / (c : ℝ) ^ 4 * cosmologicalConstantPressure Λ G c = -Λ := by
+  simp only [cosmologicalConstantPressure, cosmologicalConstantDensity]
+  field_simp [Real.pi_ne_zero, c.val_ne_zero]
+
+/-- Moving `Λ g_{ij}` to the matter side of the field equation is equivalent to including the
+vacuum fluid in the source, component by component in the FLRW chart. -/
+lemma einsteinFieldEquationAt_iff_addCosmologicalConstant {c : SpeedOfLight} {Λ G : ℝ}
+    {S : FLRWSpacetime} {F : CosmicFluid} {x : SpaceTime 3} (hG : G ≠ 0) :
+    S.toCoordinateMetric.EinsteinFieldEquationAt c Λ G (perfectFluidStressEnergy c S F) x ↔
+      S.toCoordinateMetric.EinsteinFieldEquationAt c 0 G
+        (perfectFluidStressEnergy c S (F.addCosmologicalConstant Λ G c)) x := by
+  simp only [CoordinateMetric.EinsteinFieldEquationAt, toCoordinateMetric_gComp, zero_mul,
+    add_zero, perfectFluidStressEnergy_addCosmologicalConstant, mul_add, ← mul_assoc,
+    gravitationalCoupling_mul_cosmologicalConstantPressure Λ c hG, neg_mul, ← sub_eq_add_neg,
+    eq_sub_iff_add_eq]
 
 end FLRW
 
