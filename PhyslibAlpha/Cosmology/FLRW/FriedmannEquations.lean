@@ -20,10 +20,10 @@ equations for a comoving perfect fluid.
 
 ## i. Overview
 
-Equating the FLRW Einstein tensor with the stress-energy tensor of a comoving perfect fluid — with
-energy density `ρ`, pressure `p`, and four-velocity `u = ∂_t` in comoving coordinates, packaged as
-`PerfectFluidStressEnergy.perfectFluidStressEnergy` — gives the first and second Friedmann
-equations and their equivalence with the Einstein field equations.
+The source `perfectFluidStressEnergy` describes a comoving perfect fluid with energy density
+`ρ c²` and pressure `p`. For this source, the general field equation
+`CoordinateMetric.EinsteinFieldEquationAt` at every regular chart point is equivalent to both
+Friedmann equations throughout the model's time interval.
 
 Whereas `Physlib.Cosmology.FLRW` postulates the two Friedmann equations as ordinary differential
 equations for a cosmological model with scale factor `a(t)`, this module derives them directly from
@@ -47,11 +47,14 @@ of light. Reparametrizing cosmic time `t` by the length-dimensioned coordinate `
 - `einsteinComp_ofCosmology_iff_friedmann`, `friedmannSolution_of_einsteinComp` : equivalence
   between the FLRW Einstein field equations and `FirstOrderFriedmann` / `SecondOrderFriedmann`,
   constructing a `Cosmology.FLRW.FriedmannSolution`.
+- `einsteinFieldEquationAt_iff_friedmann` and `friedmannSolution_iff_einsteinFieldEquationAt`
+  relate the general field equation to the Friedmann equations at a point and on an interval.
 
 ## iii. Table of contents
 
 - A. Comoving perfect fluid and Einstein–Friedmann equivalence
 - B. Real-coordinate scale factor and Friedmann derivation
+- C. The general field equation on the FLRW chart
 
 ## iv. References
 
@@ -474,6 +477,57 @@ lemma friedmannSolution_of_einsteinComp (c : SpeedOfLight) (U : Cosmology.FLRW)
   · exact ((einsteinComp_ofCosmology_iff_friedmann c U F Λ G ht
       (FLRWSpacetime.chartPoint c t r₀ θ₀) (by simp) hr hkr hsin).mp
         (heinst t ht)).2
+
+/-! ## C. The general field equation on the FLRW chart -/
+
+open FLRWSpacetime
+
+/-- Each cosmic time in the model's interval has a regular point in the spherical chart. -/
+lemma FLRWSpacetime.exists_regular_ofCosmology (c : SpeedOfLight) (U : Cosmology.FLRW)
+    {t : Time} (ht : t ∈ U.I) :
+    ∃ x ∈ (ofCosmology c U).regular, time x = (c : ℝ) * t.val := by
+  have hc : ContinuousAt (fun r : ℝ => 1 - U.geometry.curvature * r ^ 2) 0 := by fun_prop
+  have hp : ∀ᶠ r in nhdsWithin (0 : ℝ) (Set.Ioi 0), 0 < 1 - U.geometry.curvature * r ^ 2 :=
+    (hc.tendsto.mono_left nhdsWithin_le_nhds).eventually (lt_mem_nhds (by simp))
+  obtain ⟨r, hr, hkr⟩ := (eventually_mem_nhdsWithin.and hp).exists
+  refine ⟨chartPoint c t r (Real.pi / 2), ?_, by simp⟩
+  apply ofCosmology_regular c U ht _ (by simp)
+  · simpa only [radius_chartPoint] using (ne_of_gt (show 0 < r from hr))
+  · simpa only [radius_chartPoint] using hkr.ne'
+  · simp
+
+/-- At a regular point with coordinate time `c t`, the perfect-fluid field equation is equivalent
+to both Friedmann equations at cosmic time `t`. -/
+lemma einsteinFieldEquationAt_iff_friedmann (c : SpeedOfLight) (U : Cosmology.FLRW)
+    (F : CosmicFluid) (Λ G : ℝ) {t : Time} (ht : t ∈ U.I) {x : SpaceTime 3}
+    (hx : x ∈ (ofCosmology c U).regular) (hx0 : time x = (c : ℝ) * t.val) :
+    (ofCosmology c U).toCoordinateMetric.EinsteinFieldEquationAt c Λ G
+        (perfectFluidStressEnergy c (ofCosmology c U) F) x ↔
+      FriedmannEquation.FirstOrderFriedmann U.a F.ρ U.geometry.curvature Λ G c t ∧
+      FriedmannEquation.SecondOrderFriedmann U.a F.ρ F.p Λ G c t := by
+  simpa only [CoordinateMetric.EinsteinFieldEquationAt, toCoordinateMetric_domain, hx, true_and,
+    toCoordinateMetric_gComp] using
+    einsteinComp_ofCosmology_iff_friedmann c U F Λ G ht x hx0 hx.2.1 hx.2.2.1 hx.2.2.2
+
+/-- A Friedmann solution satisfies the perfect-fluid field equation at every regular chart point
+over its time interval, and conversely. -/
+lemma friedmannSolution_iff_einsteinFieldEquationAt (c : SpeedOfLight) (U : Cosmology.FLRW)
+    (F : CosmicFluid) (Λ G : ℝ) :
+    U.FriedmannSolution F Λ G c ↔ ∀ t ∈ U.I, ∀ x ∈ (ofCosmology c U).regular,
+      time x = (c : ℝ) * t.val →
+        (ofCosmology c U).toCoordinateMetric.EinsteinFieldEquationAt c Λ G
+          (perfectFluidStressEnergy c (ofCosmology c U) F) x := by
+  constructor
+  · intro h t ht x hx hx0
+    exact (einsteinFieldEquationAt_iff_friedmann c U F Λ G ht hx hx0).mpr
+      ⟨h.firstOrder t ht, h.secondOrder t ht⟩
+  · intro h
+    have hf (t : Time) (ht : t ∈ U.I) :
+        FriedmannEquation.FirstOrderFriedmann U.a F.ρ U.geometry.curvature Λ G c t ∧
+        FriedmannEquation.SecondOrderFriedmann U.a F.ρ F.p Λ G c t := by
+      obtain ⟨x, hx, hx0⟩ := exists_regular_ofCosmology c U ht
+      exact (einsteinFieldEquationAt_iff_friedmann c U F Λ G ht hx hx0).mp (h t ht x hx hx0)
+    exact ⟨fun t ht => (hf t ht).1, fun t ht => (hf t ht).2⟩
 
 end FLRW
 
