@@ -39,16 +39,14 @@ identity [7].
 
 A spacetime metric on a chart carries a covariant metric field, its contravariant inverse, and the
 domain on which the two contract to the Kronecker delta, with symmetry of the metric stored as a
-field of the structure so that index symmetry never has to be reproved [8]{4}. Evaluating both
-fields in the standard basis gives the components of the metric and of its inverse, the
-corresponding matrices, and the componentwise contractions expressing the two-sided inverse; as a
-consequence the inverse metric matrix is the matrix inverse of the metric matrix, the inverse metric
-is symmetric on the regular domain, and its components are differentiable wherever the metric
-components are. Lowering the components of a vector with the metric and raising them again with the
-inverse metric returns the vector. The trace of the metric in $d$ spatial dimensions is $1+d$,
-so the metric trace of $a T + b g$ is $a$ times the trace of $T$ plus $b(1+d)$ [8]. A constant
-metric and the four-dimensional Minkowski metric of signature (−, +, +, +) are built from
-mutually inverse component tensors and serve as flat reference backgrounds [8].
+field of the structure [8]{4}. In the standard basis the component matrices are inverses on
+this domain, so the inverse metric is symmetric there. At an interior point of the domain,
+if all metric components are differentiable, so are the inverse metric components [8].
+At any point of the domain, lowering a vector's components with the metric and raising them
+again with the inverse metric returns the vector. In $d$ spatial dimensions the trace of the
+metric is $1+d$, so the trace of $a T + b g$ is $a$ times the trace of $T$ plus $b(1+d)$ [8].
+A constant metric and the four-dimensional Minkowski metric of signature (−, +, +, +) are
+built from mutually inverse component tensors and serve as flat reference backgrounds [8].
 
 ### Christoffel symbols
 
@@ -130,24 +128,29 @@ $G_{\mu\nu} + \Lambda g_{\mu\nu} = \kappa T_{\mu\nu}$, with $\kappa = 8\pi G/c^4
 The cosmological constant $\Lambda$ has dimension $L^{-2}$, Newton's constant $G$ has dimension
 $L^3 M^{-1} T^{-2}$ and $c$ is the speed of light. The covariant stress-energy components use
 the same chart as the metric [27]{3}.
-At an interior point where the metric is twice continuously differentiable and $G \ne 0$,
-the equation forces these components to be symmetric [27].
+
+The coupling $\kappa$ has dimension $L^{-1} M^{-1} T^2$. Converting $G$ and $c$ to new units
+before computing $\kappa$ gives the same result as converting $\kappa$ directly [28].
+When $G \ne 0$, the coupling is nonzero [28]. The field equation then forces the source
+components to be symmetric at interior points where the metric is twice continuously
+differentiable [27].
 
 In any spacetime dimension the inverse metric gives the stress-energy trace
-$T = g^{\mu\nu}T_{\mu\nu}$ [28]. In four dimensions, contracting the field equation gives
-$R = 4\Lambda - \kappa T$. A trace-free source therefore gives $R = 4\Lambda$ [29].
+$T = g^{\mu\nu}T_{\mu\nu}$ [29]. In four dimensions, contracting the field equation gives
+$R = 4\Lambda - \kappa T$. A trace-free source therefore gives $R = 4\Lambda$ [30].
 
 Substituting the trace back into the field equation gives the equivalent trace-reversed form
 $R_{\mu\nu} = \kappa (T_{\mu\nu} - \frac{1}{2} T g_{\mu\nu}) + \Lambda g_{\mu\nu}$.
-Contracting this equation recovers the same scalar curvature [30]. When every source component
+Contracting this equation recovers the same scalar curvature [31]. When every source component
 vanishes at the point, the field equation reduces to the vacuum condition
-$R_{\mu\nu} = \Lambda g_{\mu\nu}$ [30][23].
+$R_{\mu\nu} = \Lambda g_{\mu\nu}$ [31][23].
 
 For a fixed pair of indices, let $D$ be the dimension of the metric component. The corresponding
 Einstein tensor component has dimension $D L^{-2}$ and the stress-energy component has dimension
-$D M L^{-1} T^{-2}$. The component equation is invariant under changes of units for any $D$ [31].
-The contracted equation has the same property because the metric trace is dimensionless [32].
-Both results apply to a solution at a point in the original chart [33].
+$D M L^{-1} T^{-2}$. The component equation is invariant under changes of units for any $D$ [32].
+The trace of the metric is the dimensionless number $4$, so the same argument with $D = 1$
+gives unit invariance of the scalar trace equation [33].
+Both results apply to a solution at a point in the original chart [34].
 
 ### Kretschmann scalar
 
@@ -287,23 +290,28 @@ Einstein constraint equations — is a planned extension of this API. [TODO]
     `CoordinateMetric.kretschmann_eq_kretschmannOfRiemann`, `CoordinateMetric.kretschmann_const`
 27. PhyslibAlpha/Relativity/General/Einstein/FieldEquation.lean —
     `CoordinateMetric.EinsteinFieldEquationAt`,
-    `CoordinateMetric.EinsteinFieldEquationAt.stressEnergy_symm`
-28. PhyslibAlpha/Relativity/General/CoordinateMetric/Basic.lean —
+    `CoordinateMetric.EinsteinFieldEquationAt.apply_eq_swap`
+28. PhyslibAlpha/Relativity/General/Einstein/Coupling.lean —
+    `GeneralRelativity.einsteinCoupling`, `GeneralRelativity.einsteinCoupling_val`,
+    `GeneralRelativity.einsteinCoupling_val_ne_zero`,
+    `GeneralRelativity.einsteinCoupling_scaleUnit`,
+    `GeneralRelativity.einsteinCoupling_isDimensionallyCorrect`
+29. PhyslibAlpha/Relativity/General/CoordinateMetric/Basic.lean —
     `CoordinateMetric.stressEnergyTrace`, `CoordinateMetric.stressEnergyTrace_def`
-29. PhyslibAlpha/Relativity/General/Einstein/FieldEquation.lean —
+30. PhyslibAlpha/Relativity/General/Einstein/FieldEquation.lean —
     `CoordinateMetric.EinsteinFieldEquationAt.ricciScalar_eq`,
     `CoordinateMetric.EinsteinFieldEquationAt.ricciScalar_eq_of_stressEnergyTrace_eq_zero`
-30. PhyslibAlpha/Relativity/General/Einstein/FieldEquation.lean —
+31. PhyslibAlpha/Relativity/General/Einstein/FieldEquation.lean —
     `CoordinateMetric.ricciScalar_eq_of_ricciComp_eq`,
-    `CoordinateMetric.einsteinFieldEquationAt_iff_ricciComp`,
+    `CoordinateMetric.einsteinFieldEquationAt_iff_ricciComp_eq`,
     `CoordinateMetric.einsteinFieldEquationAt_iff_ricciComp_eq_of_vacuum`
-31. PhyslibAlpha/Relativity/General/Einstein/ComponentEquation.lean —
+32. PhyslibAlpha/Relativity/General/Einstein/ComponentEquation.lean —
     `GeneralRelativity.EinsteinComponentEquation`,
     `GeneralRelativity.einsteinComponentEquation_isDimensionallyCorrect`
-32. PhyslibAlpha/Relativity/General/Einstein/TraceEquation.lean —
+33. PhyslibAlpha/Relativity/General/Einstein/TraceEquation.lean —
     `GeneralRelativity.EinsteinTraceEquation`,
     `GeneralRelativity.einsteinTraceEquation_isDimensionallyCorrect`
-33. PhyslibAlpha/Relativity/General/Einstein/FieldEquation.lean —
+34. PhyslibAlpha/Relativity/General/Einstein/FieldEquation.lean —
     `CoordinateMetric.EinsteinFieldEquationAt.einsteinComponentEquation_scaleUnit`,
     `CoordinateMetric.EinsteinFieldEquationAt.einsteinTraceEquation_scaleUnit`
 

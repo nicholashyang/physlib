@@ -139,7 +139,7 @@ lemma ricciScalar_eq_of_perfectFluid {c : SpeedOfLight} {S : FLRWSpacetime}
     (h : S.toCoordinateMetric.EinsteinFieldEquationAt c Λ G (perfectFluidStressEnergy c S F) x) :
     S.toCoordinateMetric.ricciScalar x =
       let t : Time := ⟨time x / (c : ℝ)⟩
-      4 * Λ.val + 8 * Real.pi * G.val / (c : ℝ) ^ 4 * (F.ρ t * (c : ℝ) ^ 2 - 3 * F.p t) := by
+      4 * Λ.val + (einsteinCoupling G c).val * (F.ρ t * (c : ℝ) ^ 2 - 3 * F.p t) := by
   rw [h.ricciScalar_eq, stressEnergyTrace_perfectFluidStressEnergy c S F h.1]
   ring
 
@@ -186,10 +186,10 @@ lemma perfectFluidStressEnergy_addCosmologicalConstant (c : SpeedOfLight) (S : F
   ring
 
 /-- The gravitational coupling converts the vacuum pressure to minus the cosmological constant. -/
-lemma FriedmannEquation.gravitationalCoupling_mul_cosmologicalConstantPressure
-    (Λ : ℝ) {G : ℝ} (c : SpeedOfLight) (hG : G ≠ 0) :
-    8 * Real.pi * G / (c : ℝ) ^ 4 * cosmologicalConstantPressure Λ G c = -Λ := by
-  simp only [cosmologicalConstantPressure, cosmologicalConstantDensity]
+lemma FriedmannEquation.einsteinCoupling_val_mul_cosmologicalConstantPressure
+    (Λ : WithDim (L𝓭⁻¹ * L𝓭⁻¹) ℝ) (c : SpeedOfLight) (hG : G.val ≠ 0) :
+    (einsteinCoupling G c).val * cosmologicalConstantPressure Λ.val G.val c = -Λ.val := by
+  rw [einsteinCoupling_val, cosmologicalConstantPressure, cosmologicalConstantDensity]
   field_simp [Real.pi_ne_zero, c.val_ne_zero]
 
 /-- Moving `Λ g_{ij}` to the matter side of the field equation is equivalent to including the
@@ -201,7 +201,7 @@ lemma einsteinFieldEquationAt_iff_addCosmologicalConstant {c : SpeedOfLight}
         (perfectFluidStressEnergy c S (F.addCosmologicalConstant Λ.val G.val c)) x := by
   simp only [CoordinateMetric.EinsteinFieldEquationAt, toCoordinateMetric_gComp,
     WithDim.val_zero, zero_mul, add_zero, perfectFluidStressEnergy_addCosmologicalConstant,
-    mul_add, ← mul_assoc, gravitationalCoupling_mul_cosmologicalConstantPressure Λ.val c hG,
+    mul_add, ← mul_assoc, einsteinCoupling_val_mul_cosmologicalConstantPressure Λ c hG,
     neg_mul, ← sub_eq_add_neg, eq_sub_iff_add_eq]
 
 end FLRW

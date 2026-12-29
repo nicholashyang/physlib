@@ -36,9 +36,11 @@ terms of the trace-reversed source `T_{μν} - (T/2) g_{μν}` and the cosmologi
 ## ii. Key results
 
 - `CoordinateMetric.EinsteinFieldEquationAt` imposes the field equation on all components.
+- `CoordinateMetric.EinsteinFieldEquationAt.apply_eq_swap` gives the symmetry of the source
+  under the regularity and nonzero coupling assumptions above.
 - `CoordinateMetric.EinsteinFieldEquationAt.ricciScalar_eq` gives `R = 4 Λ - (8 π G / c⁴) T`,
   where `T` is the metric trace of the stress-energy tensor.
-- `CoordinateMetric.einsteinFieldEquationAt_iff_ricciComp` gives the equivalent trace-reversed
+- `CoordinateMetric.einsteinFieldEquationAt_iff_ricciComp_eq` gives the equivalent trace-reversed
   form of the field equation.
 - `CoordinateMetric.ricciScalar_eq_of_ricciComp_eq` recovers the scalar curvature directly
   from the trace-reversed Ricci equation.
@@ -70,8 +72,8 @@ open Dimension
 
 /-! ## A. The field equation and source symmetry -/
 
-/-- At a point of the metric domain, the Einstein field equation relates the Einstein tensor
-`G_{μν}` to the stress-energy components `T_{μν}` by `G_{μν} + Λ g_{μν} = (8 π G / c⁴) T_{μν}`.
+/-- At a point in the domain of a metric `g`, the Einstein tensor `G_{μν}` and the stress-energy
+components `T_{μν}` satisfy the field equation `G_{μν} + Λ g_{μν} = (8 π G / c⁴) T_{μν}`.
 The cosmological constant `Λ` has dimension `L⁻²` and Newton's constant `G` has dimension
 `L³ M⁻¹ T⁻²`. Their values, the speed of light `c` and the chart components must use the same
 system of units. Section D treats changes of units for each component and for the trace. -/
@@ -79,7 +81,7 @@ def EinsteinFieldEquationAt (C : CoordinateMetric 3) (c : SpeedOfLight)
     (Λ : WithDim (L𝓭⁻¹ * L𝓭⁻¹) ℝ) (G : WithDim (L𝓭 * L𝓭 * L𝓭 * M𝓭⁻¹ * T𝓭⁻¹ * T𝓭⁻¹) ℝ)
     (T : SpaceTime 3 → (Fin 1 ⊕ Fin 3) → (Fin 1 ⊕ Fin 3) → ℝ) (x : SpaceTime 3) : Prop :=
   x ∈ C.domain ∧ ∀ i j, C.einsteinComp x i j + Λ.val * C.gComp x i j =
-    8 * Real.pi * G.val / (c : ℝ) ^ 4 * T x i j
+    (einsteinCoupling G c).val * T x i j
 
 variable {C : CoordinateMetric 3} {c : SpeedOfLight}
   {Λ : WithDim (L𝓭⁻¹ * L𝓭⁻¹) ℝ} {G : WithDim (L𝓭 * L𝓭 * L𝓭 * M𝓭⁻¹ * T𝓭⁻¹ * T𝓭⁻¹) ℝ}
@@ -88,21 +90,19 @@ variable {C : CoordinateMetric 3} {c : SpeedOfLight}
 /-- At an interior point of the metric domain, the Einstein field equation forces the
 stress-energy components to be symmetric if the metric is twice continuously differentiable
 there and Newton's constant `G` is nonzero. -/
-lemma EinsteinFieldEquationAt.stressEnergy_symm (h : C.EinsteinFieldEquationAt c Λ G T x)
+lemma EinsteinFieldEquationAt.apply_eq_swap (h : C.EinsteinFieldEquationAt c Λ G T x)
     (hdom : C.domain ∈ nhds x) (hg : ∀ i j, ContDiffAt ℝ 2 (fun y => C.gComp y i j) x)
     (hG : G.val ≠ 0) (i j : Fin 1 ⊕ Fin 3) : T x i j = T x j i := by
-  have hκ : 8 * Real.pi * G.val / (c : ℝ) ^ 4 ≠ 0 :=
-    div_ne_zero (mul_ne_zero (by positivity) hG) (pow_ne_zero _ c.val_ne_zero)
-  apply mul_left_cancel₀ hκ
+  apply mul_left_cancel₀ (einsteinCoupling_val_ne_zero (c := c) hG)
   rw [← h.2 i j, ← h.2 j i, C.einsteinComp_symm hdom hg i j, C.gComp_symm x i j]
 
 /-! ## B. Stress-energy trace and scalar curvature -/
 
 /-- The trace of the four-dimensional field equation fixes the scalar curvature at the point. -/
 lemma EinsteinFieldEquationAt.ricciScalar_eq (h : C.EinsteinFieldEquationAt c Λ G T x) :
-    C.ricciScalar x = 4 * Λ.val - 8 * Real.pi * G.val / (c : ℝ) ^ 4 * C.stressEnergyTrace T x := by
+    C.ricciScalar x = 4 * Λ.val - (einsteinCoupling G c).val * C.stressEnergyTrace T x := by
   have hG (i j) : C.einsteinComp x i j =
-      8 * Real.pi * G.val / (c : ℝ) ^ 4 * T x i j + -Λ.val * C.gComp x i j := by
+      (einsteinCoupling G c).val * T x i j + -Λ.val * C.gComp x i j := by
     rw [neg_mul, ← sub_eq_add_neg]
     exact eq_sub_of_add_eq (h.2 i j)
   have ht := C.einsteinComp_trace_three h.1
@@ -123,12 +123,11 @@ lemma EinsteinFieldEquationAt.ricciScalar_eq_of_stressEnergyTrace_eq_zero
 /-- Contracting the trace-reversed Ricci equation in four dimensions gives the scalar
 curvature in terms of the cosmological constant and the stress-energy trace. -/
 lemma ricciScalar_eq_of_ricciComp_eq (hx : x ∈ C.domain)
-    (h : ∀ i j, C.ricciComp x i j = 8 * Real.pi * G.val / (c : ℝ) ^ 4 *
+    (h : ∀ i j, C.ricciComp x i j = (einsteinCoupling G c).val *
       (T x i j - C.stressEnergyTrace T x / 2 * C.gComp x i j) + Λ.val * C.gComp x i j) :
-    C.ricciScalar x = 4 * Λ.val - 8 * Real.pi * G.val / (c : ℝ) ^ 4 * C.stressEnergyTrace T x := by
-  have hr (i j) : C.ricciComp x i j = 8 * Real.pi * G.val / (c : ℝ) ^ 4 * T x i j +
-      (Λ.val - 8 * Real.pi * G.val / (c : ℝ) ^ 4 * C.stressEnergyTrace T x / 2) *
-        C.gComp x i j := by
+    C.ricciScalar x = 4 * Λ.val - (einsteinCoupling G c).val * C.stressEnergyTrace T x := by
+  have hr (i j) : C.ricciComp x i j = (einsteinCoupling G c).val * T x i j +
+      (Λ.val - (einsteinCoupling G c).val * C.stressEnergyTrace T x / 2) * C.gComp x i j := by
     rw [h]
     ring
   have ht := C.ricciScalar_def x
@@ -138,9 +137,9 @@ lemma ricciScalar_eq_of_ricciComp_eq (hx : x ∈ C.domain)
 
 /-- In four dimensions the Einstein field equation is equivalent to the Ricci equation with
 trace-reversed stress-energy and a cosmological term. -/
-lemma einsteinFieldEquationAt_iff_ricciComp (hx : x ∈ C.domain) :
+lemma einsteinFieldEquationAt_iff_ricciComp_eq (hx : x ∈ C.domain) :
     C.EinsteinFieldEquationAt c Λ G T x ↔
-      ∀ i j, C.ricciComp x i j = 8 * Real.pi * G.val / (c : ℝ) ^ 4 *
+      ∀ i j, C.ricciComp x i j = (einsteinCoupling G c).val *
         (T x i j - C.stressEnergyTrace T x / 2 * C.gComp x i j) + Λ.val * C.gComp x i j := by
   constructor
   · intro h i j
@@ -157,7 +156,7 @@ cosmological constant times the metric. -/
 lemma einsteinFieldEquationAt_iff_ricciComp_eq_of_vacuum (hx : x ∈ C.domain)
     (hT : ∀ i j, T x i j = 0) :
     C.EinsteinFieldEquationAt c Λ G T x ↔ ∀ i j, C.ricciComp x i j = Λ.val * C.gComp x i j := by
-  rw [einsteinFieldEquationAt_iff_ricciComp hx]
+  rw [einsteinFieldEquationAt_iff_ricciComp_eq hx]
   simp [stressEnergyTrace_def, hT]
 
 /-!
@@ -173,8 +172,8 @@ in the trace. Both results keep the chart fixed and convert the measured values 
 
 open UnitDependent
 
-/-- Each component of a solution still satisfies the field equation after converting from
-units `u` to units `v`, for any dimension `D` of the chosen metric component. -/
+/-- Each component of a solution still satisfies the field equation after a change of units,
+for any dimension of the chosen metric component in the fixed chart. -/
 lemma EinsteinFieldEquationAt.einsteinComponentEquation_scaleUnit
     (h : C.EinsteinFieldEquationAt c Λ G T x) (D : Dimension LTMCTDimensionBase)
     (i j : Fin 1 ⊕ Fin 3) (u v : LTMCTUnitChoices) :
@@ -186,8 +185,8 @@ lemma EinsteinFieldEquationAt.einsteinComponentEquation_scaleUnit
   rw [← einsteinComponentEquation_isDimensionallyCorrect D v u] at hc
   exact hc
 
-/-- A solution in units `u` still satisfies the trace equation after converting the scalars to
-units `v`. -/
+/-- A solution still satisfies the trace equation after converting the scalar quantities to
+a new system of units. -/
 lemma EinsteinFieldEquationAt.einsteinTraceEquation_scaleUnit
     (h : C.EinsteinFieldEquationAt c Λ G T x) (u v : LTMCTUnitChoices) :
     EinsteinTraceEquation (scaleUnit u v ⟨C.ricciScalar x⟩) (scaleUnit u v Λ)

@@ -513,8 +513,8 @@ lemma einsteinFieldEquationAt_iff_friedmann (c : SpeedOfLight) (U : Cosmology.FL
         (perfectFluidStressEnergy c (ofCosmology c U) F) x ↔
       FriedmannEquation.FirstOrderFriedmann U.a F.ρ U.geometry.curvature Λ G c t ∧
       FriedmannEquation.SecondOrderFriedmann U.a F.ρ F.p Λ G c t := by
-  simpa only [CoordinateMetric.EinsteinFieldEquationAt, toCoordinateMetric_domain, hx, true_and,
-    toCoordinateMetric_gComp] using
+  simpa only [CoordinateMetric.EinsteinFieldEquationAt, einsteinCoupling_val,
+    toCoordinateMetric_domain, hx, true_and, toCoordinateMetric_gComp] using
     einsteinComp_ofCosmology_iff_friedmann c U F Λ G ht x hx0 hx.2.1 hx.2.2.1 hx.2.2.2
 
 /-- A Friedmann solution satisfies the perfect-fluid field equation at every regular chart point
