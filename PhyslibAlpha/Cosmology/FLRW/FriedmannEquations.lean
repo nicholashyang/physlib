@@ -478,7 +478,15 @@ lemma friedmannSolution_of_einsteinComp (c : SpeedOfLight) (U : Cosmology.FLRW)
       (FLRWSpacetime.chartPoint c t r₀ θ₀) (by simp) hr hkr hsin).mp
         (heinst t ht)).2
 
-/-! ## C. The general field equation on the FLRW chart -/
+/-!
+
+## C. The general field equation on the FLRW chart
+
+The Friedmann equations use numerical values for the cosmological constant `Λ` and Newton's
+constant `G` in the units of the model. The Einstein field equation takes these same values
+with dimensions `L⁻²` and `L³ M⁻¹ T⁻²`, respectively.
+
+-/
 
 open FLRWSpacetime
 
@@ -501,7 +509,7 @@ to both Friedmann equations at cosmic time `t`. -/
 lemma einsteinFieldEquationAt_iff_friedmann (c : SpeedOfLight) (U : Cosmology.FLRW)
     (F : CosmicFluid) (Λ G : ℝ) {t : Time} (ht : t ∈ U.I) {x : SpaceTime 3}
     (hx : x ∈ (ofCosmology c U).regular) (hx0 : time x = (c : ℝ) * t.val) :
-    (ofCosmology c U).toCoordinateMetric.EinsteinFieldEquationAt c Λ G
+    (ofCosmology c U).toCoordinateMetric.EinsteinFieldEquationAt c ⟨Λ⟩ ⟨G⟩
         (perfectFluidStressEnergy c (ofCosmology c U) F) x ↔
       FriedmannEquation.FirstOrderFriedmann U.a F.ρ U.geometry.curvature Λ G c t ∧
       FriedmannEquation.SecondOrderFriedmann U.a F.ρ F.p Λ G c t := by
@@ -515,7 +523,7 @@ lemma friedmannSolution_iff_einsteinFieldEquationAt (c : SpeedOfLight) (U : Cosm
     (F : CosmicFluid) (Λ G : ℝ) :
     U.FriedmannSolution F Λ G c ↔ ∀ t ∈ U.I, ∀ x ∈ (ofCosmology c U).regular,
       time x = (c : ℝ) * t.val →
-        (ofCosmology c U).toCoordinateMetric.EinsteinFieldEquationAt c Λ G
+        (ofCosmology c U).toCoordinateMetric.EinsteinFieldEquationAt c ⟨Λ⟩ ⟨G⟩
           (perfectFluidStressEnergy c (ofCosmology c U) F) x := by
   constructor
   · intro h t ht x hx hx0

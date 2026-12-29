@@ -114,7 +114,7 @@ lemma perfectFluidStressEnergy_off (c : SpeedOfLight) (S : FLRWSpacetime)
 
 /-! ## B. Stress-energy trace and scalar curvature -/
 
-open FLRWSpacetime
+open FLRWSpacetime Dimension
 
 /-- The stress-energy trace of a comoving perfect fluid is `-ρ c² + 3p` at cosmic time `t`. -/
 lemma stressEnergyTrace_perfectFluidStressEnergy (c : SpeedOfLight) (S : FLRWSpacetime)
@@ -131,13 +131,15 @@ lemma stressEnergyTrace_perfectFluidStressEnergy (c : SpeedOfLight) (S : FLRWSpa
     Finset.mem_univ, ite_true, Finset.sum_const_zero, toCoordinateMetric_ginvComp, ginvComp_tt]
   ring
 
+variable {Λ : WithDim (L𝓭⁻¹ * L𝓭⁻¹) ℝ} {G : WithDim (L𝓭 * L𝓭 * L𝓭 * M𝓭⁻¹ * T𝓭⁻¹ * T𝓭⁻¹) ℝ}
+
 /-- The comoving fluid contributes `(8 π G / c⁴) (ρ c² - 3p)` to the scalar curvature. -/
-lemma ricciScalar_eq_of_perfectFluid {c : SpeedOfLight} {Λ G : ℝ} {S : FLRWSpacetime}
+lemma ricciScalar_eq_of_perfectFluid {c : SpeedOfLight} {S : FLRWSpacetime}
     {F : CosmicFluid} {x : SpaceTime 3}
     (h : S.toCoordinateMetric.EinsteinFieldEquationAt c Λ G (perfectFluidStressEnergy c S F) x) :
     S.toCoordinateMetric.ricciScalar x =
       let t : Time := ⟨time x / (c : ℝ)⟩
-      4 * Λ + 8 * Real.pi * G / (c : ℝ) ^ 4 * (F.ρ t * (c : ℝ) ^ 2 - 3 * F.p t) := by
+      4 * Λ.val + 8 * Real.pi * G.val / (c : ℝ) ^ 4 * (F.ρ t * (c : ℝ) ^ 2 - 3 * F.p t) := by
   rw [h.ricciScalar_eq, stressEnergyTrace_perfectFluidStressEnergy c S F h.1]
   ring
 
@@ -153,12 +155,12 @@ lemma stressEnergyTrace_eq_zero_of_radiation {c : SpeedOfLight} {S : FLRWSpaceti
 
 /-- When the metric satisfies the Einstein field equation with radiation, the vanishing
 stress-energy trace gives `R = 4 Λ`. -/
-lemma ricciScalar_eq_of_radiation {c : SpeedOfLight} {Λ G : ℝ} {S : FLRWSpacetime}
+lemma ricciScalar_eq_of_radiation {c : SpeedOfLight} {S : FLRWSpacetime}
     {F : CosmicFluid} {x : SpaceTime 3}
     (h : S.toCoordinateMetric.EinsteinFieldEquationAt c Λ G (perfectFluidStressEnergy c S F) x)
     (hp : let t : Time := ⟨time x / (c : ℝ)⟩
           F.p t = F.ρ t * (c : ℝ) ^ 2 / 3) :
-    S.toCoordinateMetric.ricciScalar x = 4 * Λ :=
+    S.toCoordinateMetric.ricciScalar x = 4 * Λ.val :=
   h.ricciScalar_eq_of_stressEnergyTrace_eq_zero (stressEnergyTrace_eq_zero_of_radiation h.1 hp)
 
 /-!
@@ -192,15 +194,15 @@ lemma FriedmannEquation.gravitationalCoupling_mul_cosmologicalConstantPressure
 
 /-- Moving `Λ g_{ij}` to the matter side of the field equation is equivalent to including the
 vacuum fluid in the source, component by component in the FLRW chart. -/
-lemma einsteinFieldEquationAt_iff_addCosmologicalConstant {c : SpeedOfLight} {Λ G : ℝ}
-    {S : FLRWSpacetime} {F : CosmicFluid} {x : SpaceTime 3} (hG : G ≠ 0) :
+lemma einsteinFieldEquationAt_iff_addCosmologicalConstant {c : SpeedOfLight}
+    {S : FLRWSpacetime} {F : CosmicFluid} {x : SpaceTime 3} (hG : G.val ≠ 0) :
     S.toCoordinateMetric.EinsteinFieldEquationAt c Λ G (perfectFluidStressEnergy c S F) x ↔
       S.toCoordinateMetric.EinsteinFieldEquationAt c 0 G
-        (perfectFluidStressEnergy c S (F.addCosmologicalConstant Λ G c)) x := by
-  simp only [CoordinateMetric.EinsteinFieldEquationAt, toCoordinateMetric_gComp, zero_mul,
-    add_zero, perfectFluidStressEnergy_addCosmologicalConstant, mul_add, ← mul_assoc,
-    gravitationalCoupling_mul_cosmologicalConstantPressure Λ c hG, neg_mul, ← sub_eq_add_neg,
-    eq_sub_iff_add_eq]
+        (perfectFluidStressEnergy c S (F.addCosmologicalConstant Λ.val G.val c)) x := by
+  simp only [CoordinateMetric.EinsteinFieldEquationAt, toCoordinateMetric_gComp,
+    WithDim.val_zero, zero_mul, add_zero, perfectFluidStressEnergy_addCosmologicalConstant,
+    mul_add, ← mul_assoc, gravitationalCoupling_mul_cosmologicalConstantPressure Λ.val c hG,
+    neg_mul, ← sub_eq_add_neg, eq_sub_iff_add_eq]
 
 end FLRW
 
